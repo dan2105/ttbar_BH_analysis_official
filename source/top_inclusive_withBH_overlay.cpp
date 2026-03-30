@@ -18,7 +18,7 @@
 #include <vector>
 
 // Contadores
-double weight = 0.0;
+
 double xs = 0.0;   // nb isospin nPDFSet0
 double lumi = 1.0; // nb-1
 
@@ -81,7 +81,14 @@ int main(int argc, char **argv)
 
     // Histogramas
     TH1F *h_top_pt = new TH1F("h_top_pt", "pT dos tops;pT_{top} [GeV];Eventos", 100, 0, 4000);
+    TH1F *h_top_eta = new TH1F("h_top_eta", "eta dos tops;#eta_{top};Eventos", 100, -5, 5);
     TH1F *h_ntop = new TH1F("h_ntop", "NTops;N_{top};Eventos", 10, 0, 10);
+
+    TH1F *h_top_pt_pt1000cut = new TH1F("h_top_pt_pt1000cut", "pT dos tops (pT > 1000 GeV);pT_{top} [GeV];Eventos", 100, 0, 4000);
+    TH1F *h_top_eta_pt1000cut = new TH1F("h_top_eta_pt1000cut", "eta dos tops (pT > 1000 GeV);#eta_{top};Eventos", 100, -5, 5);
+    TH1F *h_ntop_pt1000cut = new TH1F("h_ntop_pt1000cut", "NTops (pT > 1000 GeV);N_{top};Eventos", 10, 0, 10);
+
+    TH1F *h_nevents_cutflow = new TH1F("h_nevents_cutflow", "Eventos após corte;N_{eventos};Eventos", 10, 0, 10);
 
     Long64_t nEntries = tree->GetEntries();
     std::cout << "Processando " << nEntries << " eventos..." << std::endl;
@@ -93,8 +100,6 @@ int main(int argc, char **argv)
         int n_top = 0;
         tree->GetEntry(iEvent);
 
-        weight = xs * lumi / nEntries;
-
         for (size_t iPart = 0; iPart < pdgID->size(); iPart++)
         {
             int pdg = fabs(pdgID->at(iPart));
@@ -103,11 +108,20 @@ int main(int argc, char **argv)
             if (pdg == 6 && stat == 1)
             {
                 top.SetPxPyPzE(px->at(iPart), py->at(iPart), pz->at(iPart), e->at(iPart));
-                h_top_pt->Fill(top.Pt(), weight);
                 n_top++;
             }
         }
-        h_ntop->Fill(n_top, weight);
+        h_ntop->Fill(n_top);
+        h_top_pt->Fill(top.Pt());
+        h_top_eta->Fill(top.Eta());
+        h_nevents_cutflow->Fill(0); // Total de eventos
+        if (top.Pt() > 1000)
+        {
+            h_ntop_pt1000cut->Fill(n_top);
+            h_top_pt_pt1000cut->Fill(top.Pt());
+            h_top_eta_pt1000cut->Fill(top.Eta());
+            h_nevents_cutflow->Fill(1); // Eventos com pT > 1000 GeV
+        }
 
         // Progresso
         if (iEvent % 1000 == 0)
@@ -117,16 +131,53 @@ int main(int argc, char **argv)
         }
     }
 
+    h_top_pt->Scale(xs / nEntries);
+    h_top_eta->Scale(xs / nEntries);
+    h_ntop->Scale(xs / nEntries);
+    h_top_pt_pt1000cut->Scale(xs / nEntries);
+    h_top_eta_pt1000cut->Scale(xs / nEntries);
+    h_ntop_pt1000cut->Scale(xs / nEntries);
+    h_nevents_cutflow->Scale(xs / nEntries);
+    //
+
+    // Derivar caminho do .txt a partir do output_name
+    size_t slash_pos = output_name.find_last_of('/');
+    std::string out_dir = (slash_pos != std::string::npos) ? output_name.substr(0, slash_pos + 1) : "";
+    std::string base = (slash_pos != std::string::npos) ? output_name.substr(slash_pos + 1) : output_name;
+    size_t dot_pos = base.find_last_of('.');
+    if (dot_pos != std::string::npos)
+        base = base.substr(0, dot_pos);
+    std::string txt_path = out_dir + "out_" + base + ".txt";
+
+    // Fluxo de secao de choque em arquivo .txt em funcao dos cortes aplicados
+    FILE *ttbaranalysis;
+    ttbaranalysis = fopen(txt_path.c_str(), "a");
+    fprintf(ttbaranalysis, "%s\n", "-----------------------------------------------------------");
+    fprintf(ttbaranalysis, "%s\n", "-----------ttbar -> BH analysis-----------------");
+    fprintf(ttbaranalysis, "%s\n", "-----------------------------------------------------------");
+    fprintf(ttbaranalysis, "%s\n", "----------------Cut Flow-Events----------------------------");
+    fprintf(ttbaranalysis, "%s\n", "-----------------------------------------------------------");
+
+    // Armazenar valores dos bins para evitar chamadas redundantes
+    double cutflow_bin1 = h_nevents_cutflow->GetBinContent(1);
+    double cutflow_bin2 = h_nevents_cutflow->GetBinContent(2);
+
+    fprintf(ttbaranalysis, "%s%.2f\t%.3f%s\n", "Entries(Total): ", cutflow_bin1, 100.0, "%");
+    fprintf(ttbaranalysis, "%s%.2f\t%.3f%s\n", "Entries(pT > 1000 GeV): ", cutflow_bin2, 100 * (cutflow_bin2 / cutflow_bin1), "%");
+    fprintf(ttbaranalysis, "%s\n\n", "-----------------------------------------------------------");
+    fclose(ttbaranalysis);
+
     // Salvar histogramas
     TFile *output_file = new TFile(output_name.c_str(), "RECREATE");
 
     h_top_pt->Write();
+    h_top_eta->Write();
     h_ntop->Write();
-
+    h_top_pt_pt1000cut->Write();
+    h_top_eta_pt1000cut->Write();
+    h_ntop_pt1000cut->Write();
+    h_nevents_cutflow->Write();
     output_file->Close();
-
-    std::cout << "\nHistogramas salvos em: " << output_name << std::endl;
-    std::cout << "Arquivo de análise salvo em: out_bbbar.txt" << std::endl;
 
     // Fechar arquivo de entrada
     input_file->Close();
