@@ -81,11 +81,11 @@ int main(int argc, char **argv)
 
     // Histogramas
     TH1F *h_top_pt = new TH1F("h_top_pt", "pT dos tops;pT_{top} [GeV];Eventos", 100, 0, 4000);
-    TH1F *h_top_eta = new TH1F("h_top_eta", "eta dos tops;#eta_{top};Eventos", 100, -5, 5);
+    TH1F *h_top_eta = new TH1F("h_top_eta", "eta dos tops;#eta_{top};Eventos", 100, -10, 10);
     TH1F *h_ntop = new TH1F("h_ntop", "NTops;N_{top};Eventos", 10, 0, 10);
 
     TH1F *h_top_pt_pt1000cut = new TH1F("h_top_pt_pt1000cut", "pT dos tops (pT > 1000 GeV);pT_{top} [GeV];Eventos", 100, 0, 4000);
-    TH1F *h_top_eta_pt1000cut = new TH1F("h_top_eta_pt1000cut", "eta dos tops (pT > 1000 GeV);#eta_{top};Eventos", 100, -5, 5);
+    TH1F *h_top_eta_pt1000cut = new TH1F("h_top_eta_pt1000cut", "eta dos tops (pT > 1000 GeV);#eta_{top};Eventos", 100, -10, 10);
     TH1F *h_ntop_pt1000cut = new TH1F("h_ntop_pt1000cut", "NTops (pT > 1000 GeV);N_{top};Eventos", 10, 0, 10);
 
     TH1F *h_nevents_cutflow = new TH1F("h_nevents_cutflow", "Eventos após corte;N_{eventos};Eventos", 10, 0, 10);
@@ -162,8 +162,8 @@ int main(int argc, char **argv)
     double cutflow_bin1 = h_nevents_cutflow->GetBinContent(1);
     double cutflow_bin2 = h_nevents_cutflow->GetBinContent(2);
 
-    fprintf(ttbaranalysis, "%s%.2f\t%.3f%s\n", "Entries(Total): ", cutflow_bin1, 100.0, "%");
-    fprintf(ttbaranalysis, "%s%.2f\t%.3f%s\n", "Entries(pT > 1000 GeV): ", cutflow_bin2, 100 * (cutflow_bin2 / cutflow_bin1), "%");
+    fprintf(ttbaranalysis, "%s%.2f\t%.3f%s\n", "Xs(Total): ", cutflow_bin1, 100.0, "%");
+    fprintf(ttbaranalysis, "%s%.2f\t%.3f%s\n", "Xs(pT > 1000 GeV): ", cutflow_bin2, 100 * (cutflow_bin2 / cutflow_bin1), "%");
     fprintf(ttbaranalysis, "%s\n\n", "-----------------------------------------------------------");
     fclose(ttbaranalysis);
 
