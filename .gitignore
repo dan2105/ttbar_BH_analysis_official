@@ -23,6 +23,11 @@ input_root/*.root
 input_lhe/*.lhe
 output/*.root
 
+#Arquivos grandes 
+*.lhe
+*.root
+*.zip
+
 # Arquivos temporários
 *~
 *.swp
